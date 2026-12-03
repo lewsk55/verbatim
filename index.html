@@ -388,10 +388,11 @@
     text-shadow:0 0 1px rgba(255,255,255,.6);
     transition:font-size .6s ease, background .5s ease, border-color .5s ease, box-shadow .5s ease, padding .5s ease;
   }
-  #board.solved .line::before{ content:"\201C"; }
-  #board.solved .line::after{ content:"\201D"; }
-  #board.solved .line::before, #board.solved .line::after{
-    font-family:var(--serif); font-size:var(--solved-fs); color:var(--navy);
+  /* v0.7j: the quote marks live INSIDE the first and last word tiles, so a mark
+     can never wrap onto a line by itself (it used to be a ::before/::after flex item) */
+  .qm{ display:none; }
+  #board.solved .qm{
+    display:inline; font-family:var(--serif); font-size:var(--solved-fs); color:var(--navy);
     opacity:0; animation:fadeIn .7s ease .4s forwards;
   }
   @keyframes fadeIn{ to{opacity:1} }
@@ -526,6 +527,10 @@
     .heart-burst span{ animation:none; display:none; }
   }
   .mystery-line{ font-size:.8rem; color:var(--ink-soft); margin-top:8px; }
+  .ach-line{ display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin:10px auto 0; max-width:440px; }
+  .ach-line[hidden]{ display:none; }
+  .ach{ font-size:.74rem; color:var(--navy); background:#fff6dc; border:1px solid #f0d58a; border-radius:999px; padding:4px 10px; white-space:nowrap; }
+  .ach b{ font-weight:800; }
 
   /* v0.6f ratings: love / thumbs up / thumbs down, then an optional comment */
   .rate-wrap{ display:flex; flex-direction:column; align-items:center; margin:16px 0 20px; }
@@ -628,7 +633,7 @@
     *{animation:none !important;transition:none !important}
     /* show final reveal states directly when motion is reduced */
     #board.solved .goldrule{ transform:scaleX(1); opacity:1; }
-    #board.solved .line::before, #board.solved .line::after{ opacity:1; }
+    #board.solved .qm{ opacity:1; }
     .tail{ opacity:1; }
     .attribution.set .by{ opacity:1; }
     .sweep{ display:none; }
@@ -1308,6 +1313,7 @@
       <div class="set-reveal" id="setReveal" hidden></div>
       <div class="time-line" id="timeLine"></div>
       <div class="score-line" id="scoreLine"></div>
+      <div class="ach-line" id="achLine" hidden aria-label="Achievements"></div>
       <div class="mystery-line" id="mysteryLine"></div>
       <div class="rate-wrap" id="rateWrap">
         <p class="rate-q" id="rateQ">Rate this quote</p>
@@ -2834,6 +2840,28 @@ function buildPuzzle(seed, forceIdx){
     const cand = 1 + Math.floor(rng()*(words.length-2));  // interior positions only
     if(cand !== secretIndex) anchors.add(cand);
   }
+  // v0.7j: longer lines also get some small connecting words filled in (pronouns
+  // first, then articles and short prepositions), spread along the line, so the
+  // player spends their turns on the words that carry the meaning. Picks are
+  // deterministic (no rng draws), so the bank shuffle below is unchanged otherwise.
+  if(!q.anchorsAt && words.length >= 14){
+    const PRON = /^(i|me|my|we|us|our|you|your|he|him|his|she|her|it|its|they|them|their|this|that|these|those)$/;
+    const SMALL = /^(a|an|the|of|to|in|on|at|by|for|and|or|but|is|are|was|be|as|with|not|so|if|from|into|all)$/;
+    const want = Math.round((words.length - 8) / 5);                 // 14 words: 1 · 18: 2 · 25: 3 · 38: 6
+    const cap = Math.floor(words.length * 0.45) - (anchors.size - 1); // never give away much more than ~45%
+    const n = Math.max(0, Math.min(want, cap));
+    const fw = i=>{ const c = norm(words[i]); return PRON.test(c) ? 2 : SMALL.test(c) ? 1 : 0; };
+    for(let k = 0; k < n; k++){
+      const lo = 1 + Math.floor(k * (lastIdx - 1) / n), hi = Math.floor((k + 1) * (lastIdx - 1) / n);
+      let best = -1, bestV = 0;
+      for(let i = lo; i <= hi && i < lastIdx; i++){
+        if(i === secretIndex || anchors.has(i)) continue;
+        const v = fw(i) * 10 - (anchors.has(i - 1) || anchors.has(i + 1) ? 5 : 0);   // prefer words between open slots
+        if(fw(i) && v > bestV){ best = i; bestV = v; }
+      }
+      if(best > 0) anchors.add(best);
+    }
+  }
 
   // v0.6u: the mystery word is never the first open (unfilled) word of a quote
   if(secretIndex >= 0 && !q.secretPreplaced){
@@ -2996,7 +3024,7 @@ if(typeof module !== "undefined" && module.exports){
     url: "https://jpasgxttyiaorhksybez.supabase.co",
     key: "sb_publishable_XEBCZFTnhakXn5G14MO9cg_tiwLrTpB", // publishable; RLS = insert+read only
     gameId: "verbatim",
-    gameVersion: "0.7i",
+    gameVersion: "0.7j",
     logVersion: 1,
     flushMs: 4000,          // standing flush cadence
     maxBatch: 40,           // events per POST (keepalive-safe size)
@@ -3230,7 +3258,7 @@ if(typeof module !== "undefined" && module.exports){
   // everything that fades away on the final solve
   const chromeEls = [promptEl, ruleBelowEl, bankLabelEl, bankEl, controlsEl, wordleEl, scrambleEl];
   const PROMPT_DEFAULT = "Place the words to set the quotation";
-  const VERSION = "0.7i";
+  const VERSION = "0.7j";
   const MODE_KEY = "verbatim_mode";
   let mode = "normal";   // "easy" | "normal" | "hard" — Normal is the default
   try{
@@ -3426,6 +3454,7 @@ if(typeof module !== "undefined" && module.exports){
         guesses: state.guesses.map(g=>({w:g.word, m:g.marks})),
         keyStatus: state.keyStatus, current: state.current,
         secretGuesses: state.secretGuesses, secretSolved: !!state.secretSolved,
+        hintsUsed: state.hintsUsed || 0, earnedHintsUsed: state.earnedHintsUsed || 0, scrWasted: state.scrWasted || 0,
         cpN: state.cpN || 0, cpSlots: state.cpSlots || []
       }));
     }catch(e){}
@@ -3472,6 +3501,7 @@ if(typeof module !== "undefined" && module.exports){
     if(state.errorsLeft != null && sv.errorsLeft != null) state.errorsLeft = sv.errorsLeft;
     state.startTime = Date.now() - (sv.elapsed || 0);
     state.attemptNum = sv.attemptNum || 1;
+    state.hintsUsed = sv.hintsUsed || 0; state.earnedHintsUsed = sv.earnedHintsUsed || 0; state.scrWasted = sv.scrWasted || 0;
     attemptCarry = { seed:null, ms:0, tries:0 };
     // telemetry: a resumed run keeps its original run id (or starts one for old saves)
     try{ if(window.PBSTelemetry){
@@ -3690,6 +3720,7 @@ if(typeof module !== "undefined" && module.exports){
     // "quote" vs "fact" wording, depending on what's being assembled
     const pkKind = state.pack ? ((packById(state.pack) || {}).kind || "facts") : null;
     const isFacts = pz.quote.kind ? pz.quote.kind === "fact" : pkKind === "facts";
+    state.isFacts = isFacts;   // v0.7j: facts reveal without quotation marks
     promptEl.textContent = "Place the words to set the " + (isFacts ? "fact" : "quotation");
     $("shareBtn").textContent = isFacts ? "Share this fact" : "Share this quote";
     $("rateQ").textContent = isFacts ? "Rate this fact" : "Rate this quote";
@@ -4878,6 +4909,7 @@ if(typeof module !== "undefined" && module.exports){
     if(fixedAny) playLetterPing();
     try{ if(window.PBSTelemetry) PBSTelemetry.game("verbatim:scramble_swap", {
       fixed: !!fixedAny, solved: !!solvedNow }); }catch(e){}
+    if(!fixedAny) state.scrWasted = (state.scrWasted || 0) + 1;
     if(!fixedAny && !spendError()) return;   // a swap that fixes nothing costs a mistake
     saveProgress();
     renderScramble();
@@ -5069,7 +5101,7 @@ if(typeof module !== "undefined" && module.exports){
     if(state.tier && state.setKey){
       const r = loadSetRec(state.setKey);
       const clean = (state.attemptNum || 1) === 1 && state.errorsLeft === state.errorBudget && !state.earnedHintsUsed;
-      r["t" + state.tier] = { ms: state.elapsedMs, attempts: state.attemptNum || 1, clean: clean, guesses: state.secretGuesses || 0 };
+      r["t" + state.tier] = { ms: state.elapsedMs, attempts: state.attemptNum || 1, clean: clean, guesses: state.secretGuesses || 0, hf: !(state.hintsUsed > 0) };
       if(clean && state.tier < skN(state.setKey) && !r["earned_t" + state.tier]){ r.earned = (r.earned||0) + 1; r["earned_t" + state.tier] = 1; state.earnedHint = true; }
       else state.earnedHint = false;
       saveSetRec(state.setKey, r);
@@ -5135,8 +5167,55 @@ if(typeof module !== "undefined" && module.exports){
     const mistakes = extraMoves + extraGuesses + (state.hintsUsed || 0);   // failed tries already cost time
     const accMult = mistakes === 0 ? 1.25 : Math.pow(0.85, mistakes);
     const modeMult = state.mode === "easy" ? 0.8 : 1;
-    const score = Math.round(base * speedMult * accMult * modeMult);
-    return { score, elapsedSec, base, speedMult, accMult, modeMult, mistakes, over, pace };
+    const core = Math.round(base * speedMult * accMult * modeMult);
+    // v0.7j: achievements add flat bonuses on top (see ACH)
+    const ach = achievementsFor({ extraMoves, pace, tiles, hasSecret });
+    const bonus = ach.reduce((t,a)=> t + a.pts, 0);
+    const score = core + bonus;
+    return { score, core, bonus, ach, elapsedSec, base, speedMult, accMult, modeMult, mistakes, over, pace };
+  }
+
+  /* v0.7j post-puzzle achievements. Each is a flat bonus added to the puzzle score,
+     priced by how hard it is to earn. They stack (a Flawless run also earns
+     Hint-free, Steady hands and so on). Values here are for puzzle 1 and multiply
+     by the puzzle number (x2 for puzzle 2, x3 for puzzle 3), since the same feat is
+     harder on a longer line. Trio achievements add to the set score. */
+  const ACH = [
+    { id:"hintfree",  name:"Hint-free",    pts:50,  desc:"No hints" },
+    { id:"steady",    name:"Steady hands", pts:50,  desc:"Every word placed right the first time" },
+    { id:"unscr",     name:"Unscrambler",  pts:50,  desc:"Scrambled word fixed with no wasted swaps" },
+    { id:"mind",      name:"Mind reader",  pts:75,  desc:"Mystery word on the first guess" },
+    { id:"quick",     name:"Quick study",  pts:75,  desc:"Solved in under a minute" },
+    { id:"hardwon",   name:"Hard won",     pts:75,  desc:"Solved on Hard" },
+    { id:"lightning", name:"Lightning",    pts:125, desc:"Under 3 seconds a word" },
+    { id:"flawless",  name:"Flawless",     pts:125, desc:"First try, no hints, no mistakes" },
+    { id:"close",     name:"Close call",   pts:25,  desc:"Won with one turn to spare" }
+  ];
+  const SET_ACH = [
+    { id:"trio",      name:"Full trio",    pts:150, desc:"Solved all three" },
+    { id:"cleantrio", name:"Clean trio",   pts:300, desc:"All three solved without a hint" }
+  ];
+  function achievementsFor(o){
+    if(!state || state.quote.tutorial) return [];
+    const first = (state.attemptNum || 1) === 1, noHint = !(state.hintsUsed > 0);
+    const noSpend = state.errorBudget == null || state.errorsLeft === state.errorBudget;
+    const scr = !!(state.hard && state.hard.word);
+    const got = {
+      hintfree:  noHint,
+      steady:    first && o.extraMoves === 0,
+      unscr:     scr && !(state.scrWasted > 0),
+      mind:      o.hasSecret && state.secretGuesses === 1,
+      quick:     state.elapsedMs > 0 && state.elapsedMs < 60000,
+      hardwon:   state.mode === "hard",
+      lightning: o.tiles >= 6 && o.pace < 3,
+      flawless:  first && noHint && noSpend && o.extraMoves === 0,
+      close:     state.errorBudget > 1 && state.errorsLeft === 1
+    };
+    const mult = state.tier || 1;
+    return ACH.filter(a=> got[a.id]).map(a=> Object.assign({}, a, { pts: a.pts * mult }));
+  }
+  function achChips(list){
+    return list.map(a=> '<span class="ach" title="' + escapeHtml(a.desc) + '"><b>' + escapeHtml(a.name) + '</b> +' + a.pts + '</span>').join("");
   }
 
   function solveSequence(){
@@ -5160,12 +5239,24 @@ if(typeof module !== "undefined" && module.exports){
     }, bloomAt);
   }
   function addTail(){
-    if(!state.tailPunct) return;
     const last = lineEl.querySelector('[data-last="1"]'); if(!last) return;
-    const t = document.createElement("span"); t.className="tail"; t.textContent=state.tailPunct;
-    last.appendChild(t);
-    requestAnimationFrame(()=> requestAnimationFrame(()=> t.classList.add("show")));
+    if(state.tailPunct && !last.querySelector(".tail")){
+      const t = document.createElement("span"); t.className="tail"; t.textContent=state.tailPunct;
+      last.appendChild(t);
+      requestAnimationFrame(()=> requestAnimationFrame(()=> t.classList.add("show")));
+    }
+    addQuoteMarks();
   }
+  // v0.7j: the opening mark joins the first word and the closing mark joins the last
+  // word (after its punctuation), so neither can sit alone on a wrapped line
+  function addQuoteMarks(){
+    if(!state || !state.quote || state.isFacts) return;
+    const toks = [...lineEl.querySelectorAll(".tok")]; if(!toks.length) return;
+    const first = toks[0], last = lineEl.querySelector('[data-last="1"]') || toks[toks.length - 1];
+    if(!first.querySelector(".qm.qo")){ const o = document.createElement("span"); o.className = "qm qo"; o.setAttribute("aria-hidden","true"); o.textContent = "\u201C"; first.insertBefore(o, first.firstChild); }
+    if(!last.querySelector(".qm.qc")){ const c = document.createElement("span"); c.className = "qm qc"; c.setAttribute("aria-hidden","true"); c.textContent = "\u201D"; last.appendChild(c); }
+  }
+  let setAchNow = [];
   function showAfterglow(){
     const { score, elapsedSec } = computeScore();
     state.score = score;
@@ -5175,7 +5266,8 @@ if(typeof module !== "undefined" && module.exports){
     let scoreTxt = score.toLocaleString() + " points"
       + "\n" + sc.pace.toFixed(1) + " s per word \u00B7 \u00D7" + fmtX(sc.speedMult) + " speed \u00B7 "
       + (sc.mistakes === 0 ? "\u00D71.25 perfect" : "\u00D7" + fmtX(sc.accMult) + " (" + sc.mistakes + (sc.mistakes===1?" slip)":" slips)"))
-      + (sc.modeMult < 1 ? " \u00B7 Easy" : "");
+      + (sc.modeMult < 1 ? " \u00B7 Easy" : "")
+      + (sc.bonus > 0 ? " \u00B7 +" + sc.bonus.toLocaleString() + " bonus" : "");
     if((state.attemptNum || 1) > 1){
       const n = state.attemptNum;
       const ord = n===2?"2nd":n===3?"3rd":n+"th";
@@ -5186,10 +5278,22 @@ if(typeof module !== "undefined" && module.exports){
       if(r[k]){ r[k].score = Math.max(r[k].score || 0, score); saveSetRec(state.setKey, r); }
       const N = skN(state.setKey);
       let tot = 0, n = 0; for(let t=1;t<=N;t++) if(r["t"+t] && r["t"+t].score){ tot += r["t"+t].score; n++; }
+      // v0.7j trio achievements, earned once the last puzzle is solved
+      setAchNow = [];
+      if(N > 1 && n === N && !r.setAch && !state.quote.tutorial){
+        let allHf = true; for(let t=1;t<=N;t++) if(!(r["t"+t] && r["t"+t].hf)) allHf = false;
+        const got = SET_ACH.filter(a=> a.id === "trio" || (a.id === "cleantrio" && allHf));
+        r.setAch = got.map(a=> a.id); r.setBonus = got.reduce((t,a)=> t + a.pts, 0); saveSetRec(state.setKey, r);
+        setAchNow = got;
+      }
+      tot += r.setBonus || 0;
       state.setTotal = tot;
       if(N > 1) scoreTxt += "\nSet score: " + tot.toLocaleString() + " (" + n + " of " + N + " solved)";
     }
     $("scoreLine").textContent = scoreTxt;
+    const achEl = $("achLine"), allAch = sc.ach.concat(setAchNow || []);
+    achEl.innerHTML = allAch.length ? achChips(allAch) : "";
+    achEl.hidden = !allAch.length;
     $("mysteryLine").textContent = state.secretIndex>=0
       ? "Mystery word: " + state.secretWord + " — " + state.secretGuesses + (state.secretGuesses===1?" guess":" guesses")
       : "";
@@ -5255,6 +5359,7 @@ if(typeof module !== "undefined" && module.exports){
       const N = skN(state.setKey), sref = lbSetRef();
       let all = true, tot = 0, modes = {};
       for(let t = 1; t <= N; t++){ const r = m[state.setKey + ":t" + t]; if(!r){ all = false; break; } tot += r.score || 0; modes[r.mode] = 1; }
+      if(all) tot += loadSetRec(state.setKey).setBonus || 0;   // v0.7j trio achievements
       if(all && N > 1 && !m[sref]){
         const md = Object.keys(modes).length === 1 ? Object.keys(modes)[0] : "mixed";
         m[sref] = { score: tot, mode: md, v: 2 };
@@ -5665,6 +5770,7 @@ if(typeof module !== "undefined" && module.exports){
     });
     h += '</ol><p class="sr-note">' + escapeHtml(ds.note) + '</p>';
     let pts = 0; for(let t=1;t<=N;t++) if(rec["t"+t]) pts += rec["t"+t].score || 0;
+    pts += rec.setBonus || 0;   // v0.7j trio achievements
     if(total) h += '<p class="sr-total">' + (N > 1 ? "All three set in " : "Solved in ") + fmtTime(Math.round(total/1000)) + (pts ? ' \u00B7 ' + pts.toLocaleString() + ' points' : '') + '</p>';
     rev.innerHTML = h; rev.hidden = false;
     $("tomorrowLine").textContent = state.pack ? "" : "A new set of three arrives each morning.";
@@ -5740,9 +5846,9 @@ if(typeof module !== "undefined" && module.exports){
     catch(e){ toast("Copy failed — select and copy manually"); }
   }
   let toastTimer;
-  function toast(msg){
+  function toast(msg, ms){
     const t = $("toast"); t.textContent = msg; t.classList.add("show");
-    clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove("show"),1800);
+    clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove("show"), ms || 1800);
   }
 
   /* -------- one-time setup -------- */
@@ -5757,7 +5863,12 @@ if(typeof module !== "undefined" && module.exports){
     else if(/^[a-zA-Z]$/.test(e.key)) typeLetter(e.key);
   });
 
-  $("shareBtn").addEventListener("click", doShare);
+  // v0.7j: no sharing during the playtest; the button explains what's coming
+  const SHARE_SOON = "Sharing is coming! Future versions of Verbatim will let you share once we go live.";
+  $("shareBtn").addEventListener("click", ()=>{
+    toast(SHARE_SOON, 3600);
+    try{ if(window.PBSTelemetry) PBSTelemetry.game("verbatim:share_tap", { quote_id: state && state.quote ? state.quote.id : null, set_key: state ? state.setKey || null : null }); }catch(e){}
+  });
   $("nextBtn").addEventListener("click", goNextTier);
   $("hintBtn").addEventListener("click", useHint);
   $("undoBtn").addEventListener("click", undoLast);
@@ -5828,8 +5939,7 @@ if(typeof module !== "undefined" && module.exports){
 
   $("newBtn").addEventListener("click", ()=> initGame(Math.floor(Math.random()*100000)));
   $("puzzleNo").addEventListener("click", async ()=>{
-    try{ await navigator.clipboard.writeText(currentUrl()); toast("Puzzle link copied"); }
-    catch(e){ toast(currentUrl()); }
+    toast(SHARE_SOON, 3600);   // v0.7j: no link copying during the playtest
   });
 
   // Hidden gesture: tap the bottom-left corner 4× in quick succession → skip to
