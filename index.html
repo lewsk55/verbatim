@@ -2271,19 +2271,19 @@ const DAILY_SETS = [
  ]},
  // ---- Dec 3, 2026 to Jan 31, 2027 (v0.7n): rebuilt with an author cap (3 per person per month max, nearly
  // everyone once). Most lines from PBS NewsHour's Brief But Spectacular (field l links the segment; internal test only). ----
- { d:"2026-12-03", shape:"one", theme:"Helen Keller's hopeful hands",
-   note:"December 3 is the UN's International Day of Persons with Disabilities. Helen Keller, deaf and blind from early childhood, became one of America's best-known writers and speakers.",
+ { d:"2026-12-03", shape:"voices", theme:"Make life easier for each other",
+   note:"A tech-training founder, George Eliot and a scholar remembering her father on lifting each other up.",
    items:[
-    {k:"quote", a:"Helen Keller", s:"Optimism (1903)", t:"Optimism is the faith that leads to achievement.", b:"achievement"},
-    {k:"quote", a:"Helen Keller", s:"Optimism (1903)", t:"Although the world is full of suffering, it is full also of the overcoming of it.", m:"overcoming"},
-    {k:"quote", a:"Helen Keller", s:"The World I Live In (1908)", t:"I am glad to take you by the hand and lead you along an untrodden way into a world where the hand is supreme.", m:"untrodden", c:"Never walked on"}
+    {k:"quote", a:"Del Seymour", s:"PBS NewsHour, Brief But Spectacular", t:"What do you need to make your life better? And let's try to do that.", b:"better", l:{"label": "Watch on PBS NewsHour", "text": "Del Seymour on Brief But Spectacular", "url": "https://www.pbs.org/newshour/brief/443883/del-seymour"}},
+    {k:"quote", a:"George Eliot", s:"Middlemarch (1872)", t:"What do we live for, if it is not to make life less difficult to each other?", m:"difficult"},
+    {k:"quote", a:"Farah Jasmine Griffin", s:"PBS NewsHour, Brief But Spectacular", t:"My father was my first teacher, and he shared his love of learning with any young person who would sit still long enough to listen.", m:"learning", c:"Gaining knowledge", l:{"label": "Watch on PBS NewsHour", "text": "Farah Jasmine Griffin on Brief But Spectacular", "url": "https://www.pbs.org/newshour/brief/409800/farah-jasmine-griffin"}}
  ]},
- { d:"2026-12-04", shape:"voices", theme:"What happiness feels like",
-   note:"Willa Cather was born on Dec. 7, 1873. She and two poets on what happiness feels like.",
+ { d:"2026-12-04", shape:"voices", theme:"Joy, out loud",
+   note:"A food-justice founder, a choreographer and a dance-studio owner on letting joy show.",
    items:[
-    {k:"quote", a:"Willa Cather", s:"My Ántonia (1918)", t:"At any rate, that is happiness; to be dissolved into something complete and great.", b:"happiness"},
-    {k:"quote", a:"Edna St. Vincent Millay", s:"\"Afternoon on a Hill,\" Renascence and Other Poems (1917)", t:"I will be the gladdest thing Under the sun! I will touch a hundred flowers And not pick one.", m:"gladdest"},
-    {k:"quote", a:"Paul Laurence Dunbar", s:"\"Retrospection,\" The Complete Poems of Paul Laurence Dunbar (1913)", t:"When you and I were young, the days Were filled with scent of pink and rose, And full of joy from dawn till close, From morning's mist till evening's haze.", m:"filled", c:"Packed full"}
+    {k:"quote", a:"Tania Maree Giordani", s:"PBS NewsHour, Brief But Spectacular", t:"We deserve to feel joy uninhibited. We deserve to smile uninhibited.", b:"smile", l:{"label": "Watch on PBS NewsHour", "text": "Tania Maree Giordani on Brief But Spectacular", "url": "https://www.pbs.org/newshour/brief/400970/tania-maree-giordani"}},
+    {k:"quote", a:"Joya Powell", s:"PBS NewsHour, Brief But Spectacular", t:"Dance itself is what gets us through the world. It's how we understand the world around us.", m:"through", l:{"label": "Watch on PBS NewsHour", "text": "Joya Powell on Brief But Spectacular", "url": "https://www.pbs.org/newshour/brief/468739/joya-powell"}},
+    {k:"quote", a:"Wynette Smith", s:"PBS NewsHour, Brief But Spectacular", t:"It's from your heart. And when it's in ballet, it's like, I love you, audience. I love you.", m:"ballet", c:"Dance on pointe", l:{"label": "Watch on PBS NewsHour", "text": "Wynette Smith on Brief But Spectacular", "url": "https://www.pbs.org/newshour/brief/470704/wynette-smith"}}
  ]},
  { d:"2026-12-05", shape:"voices", theme:"Find your voice",
    note:"Three people on the moment they stopped waiting for permission.",
@@ -3243,7 +3243,7 @@ if(typeof module !== "undefined" && module.exports){
     url: "https://jpasgxttyiaorhksybez.supabase.co",
     key: "sb_publishable_XEBCZFTnhakXn5G14MO9cg_tiwLrTpB", // publishable; RLS = insert+read only
     gameId: "verbatim",
-    gameVersion: "0.7n",
+    gameVersion: "0.7o",
     logVersion: 1,
     flushMs: 4000,          // standing flush cadence
     maxBatch: 40,           // events per POST (keepalive-safe size)
@@ -3477,7 +3477,7 @@ if(typeof module !== "undefined" && module.exports){
   // everything that fades away on the final solve
   const chromeEls = [promptEl, ruleBelowEl, bankLabelEl, bankEl, controlsEl, wordleEl, scrambleEl];
   const PROMPT_DEFAULT = "Place the words to set the quotation";
-  const VERSION = "0.7n";
+  const VERSION = "0.7o";
   const MODE_KEY = "verbatim_mode";
   let mode = "normal";   // "easy" | "normal" | "hard" — Normal is the default
   try{
