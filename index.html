@@ -2357,10 +2357,10 @@ const DAILY_SETS = [
     {k:"quote", a:"Bill Watterson", s:"Kenyon College commencement address (1990)", t:"Creating a life that reflects your values and satisfies your soul is a rare achievement.", m:"reflects", c:"Mirrors"}
  ]},
  { d:"2026-12-15", shape:"voices", theme:"Living together",
-   note:"James Madison, novelist Chimamanda Ngozi Adichie and Morrie Schwartz on what we owe each other.",
+   note:"James Madison, a psychiatrist who directs the longest study of adult happiness, and Morrie Schwartz on what we owe each other.",
    items:[
     {k:"quote", a:"James Madison", s:"The Federalist No. 51 (1788)", t:"If men were angels, no government would be necessary.", b:"angels"},
-    {k:"quote", a:"Chimamanda Ngozi Adichie", s:"\"The danger of a single story,\" TED talk (2009)", t:"The single story creates stereotypes, and the problem with stereotypes is not that they are untrue, but that they are incomplete.", m:"untrue"},
+    {k:"quote", a:"Robert Waldinger", s:"\"What makes a good life?\" TED talk (2015)", t:"The clearest message that we get from this 75-year study is this: Good relationships keep us happier and healthier. Period.", m:"relationships"},
     {k:"quote", a:"Morrie Schwartz", s:"in Mitch Albom's Tuesdays with Morrie (1997)", t:"The way you get meaning into your life is to devote yourself to loving others, devote yourself to your community around you, and devote yourself to creating something that gives you purpose and meaning.", m:"community", c:"The people around you"}
  ]},
  { d:"2026-12-16", shape:"one", theme:"Jane Austen's birthday",
@@ -2511,9 +2511,9 @@ const DAILY_SETS = [
     {k:"quote", a:"Oprah Winfrey", s:"Harvard commencement address (2013)", t:"Learn from every mistake because every experience, encounter, and particularly your mistakes are there to teach you and force you into being more who you are.", m:"experience", c:"What you live through"}
  ]},
  { d:"2027-01-06", shape:"voices", theme:"Kahlil Gibran's birthday",
-   note:"Kahlil Gibran was born on Jan. 6, 1883. His line on time sits between a happiness researcher and a writer on quiet strength.",
+   note:"Kahlil Gibran was born on Jan. 6, 1883. His line on time sits between a teacher of 40 years and a writer on quiet strength.",
    items:[
-    {k:"quote", a:"Robert Waldinger", s:"\"What makes a good life?\" TED talk (2015)", t:"Good relationships keep us happier and healthier. Period.", b:"healthier"},
+    {k:"quote", a:"Rita Pierson", s:"\"Every kid needs a champion,\" TED talk (2013)", t:"Kids don't learn from people they don't like.", b:"learn"},
     {k:"quote", a:"Kahlil Gibran", s:"The Prophet (1923)", t:"The timeless in you is aware of life's timelessness, And knows that yesterday is but today's memory and tomorrow is today's dream.", m:"memory"},
     {k:"quote", a:"Susan Cain", s:"\"The power of introverts,\" TED talk (2012)", t:"So I wish you the best of all possible journeys and the courage to speak softly.", m:"journeys", c:"Trips"}
  ]},
@@ -3244,7 +3244,7 @@ if(typeof module !== "undefined" && module.exports){
     url: "https://jpasgxttyiaorhksybez.supabase.co",
     key: "sb_publishable_XEBCZFTnhakXn5G14MO9cg_tiwLrTpB", // publishable; RLS = insert+read only
     gameId: "verbatim",
-    gameVersion: "0.7p",
+    gameVersion: "0.7q",
     logVersion: 1,
     flushMs: 4000,          // standing flush cadence
     maxBatch: 40,           // events per POST (keepalive-safe size)
@@ -3478,7 +3478,7 @@ if(typeof module !== "undefined" && module.exports){
   // everything that fades away on the final solve
   const chromeEls = [promptEl, ruleBelowEl, bankLabelEl, bankEl, controlsEl, wordleEl, scrambleEl];
   const PROMPT_DEFAULT = "Place the words to set the quotation";
-  const VERSION = "0.7p";
+  const VERSION = "0.7q";
   const MODE_KEY = "verbatim_mode";
   let mode = "normal";   // "easy" | "normal" | "hard" — Normal is the default
   try{
