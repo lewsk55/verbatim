@@ -3244,7 +3244,7 @@ if(typeof module !== "undefined" && module.exports){
     url: "https://jpasgxttyiaorhksybez.supabase.co",
     key: "sb_publishable_XEBCZFTnhakXn5G14MO9cg_tiwLrTpB", // publishable; RLS = insert+read only
     gameId: "verbatim",
-    gameVersion: "0.7q",
+    gameVersion: "0.7r",
     logVersion: 1,
     flushMs: 4000,          // standing flush cadence
     maxBatch: 40,           // events per POST (keepalive-safe size)
@@ -3478,7 +3478,7 @@ if(typeof module !== "undefined" && module.exports){
   // everything that fades away on the final solve
   const chromeEls = [promptEl, ruleBelowEl, bankLabelEl, bankEl, controlsEl, wordleEl, scrambleEl];
   const PROMPT_DEFAULT = "Place the words to set the quotation";
-  const VERSION = "0.7q";
+  const VERSION = "0.7r";
   const MODE_KEY = "verbatim_mode";
   let mode = "normal";   // "easy" | "normal" | "hard" — Normal is the default
   try{
@@ -5803,7 +5803,6 @@ if(typeof module !== "undefined" && module.exports){
   const TUT_SEEN_KEY = "verbatim_tutorial_seen";
   const TUT = {
     s1:  { at:"#line",      txt:"Every Verbatim puzzle is a real quote or fact with some words missing. Put them back in order to solve the puzzle." },
-    s2:  { at:"#attrBy",    txt:"This quote is from Fred Rogers, accepting a lifetime achievement Emmy in 1997." },
     s3:  { at:"#bank",      txt:"Tap a word to drop it into the next open blank, or drag it to any blank. Give it a try.", action:true },
     s4:  { at:()=> lineEl.children[tut.lastSlot], txt:"Right spot! Correct words lock in and play a note. Keep going." },
     s5:  { at:"#turnsWrap", txt:"A word in the wrong spot bounces back and uses one mistake." },
@@ -5812,8 +5811,8 @@ if(typeof module !== "undefined" && module.exports){
     s8:  { at:"#hintBtn",   txt:"Stuck? \u201CUse a hint\u201D places the next word for you. Unused hints carry over to the next puzzle in the day's trio. The \u21A9 button takes back your last word." },
     s9:  { at:"#scramble",  txt:"On harder puzzles, one word you placed comes back scrambled. Tap two letters to swap them, or drag one onto another. An incorrect swap costs you a mistake." },
     s10: { at:"#wordle",    txt:"Now guess the mystery word. The first letters are already filled in. Solid blue means right letter, right spot. A blue outline means it's in the word but somewhere else. Gray means it's not in the word. Each wrong guess uses a mistake." },
-    s11: { at:"#scoreLine", txt:"You set the quote! Your score comes from speed, accuracy and difficulty. Optional: you can always rate the quote to tell us what you think of today's puzzle." },
-    s12: { at:null,         txt:"That's it. Each day brings three linked puzzles, from a quick warm-up to a longer finale. Finish all three to reveal what ties them together. Pick Easy, Normal or Hard on the home screen, browse the packs, and check Leaderboards to see how you stack up.", next:"Play today's puzzles", end:true }
+    s11: { at:"#scoreLine", txt:"You got the quote right! Your score comes from speed, accuracy and difficulty. Optional: you can always rate the quote to tell us what you think of today's puzzle." },
+    s12: { at:null,         txt:"That's it. Each day brings three linked puzzles, from a quick warm-up to a longer finale. Finish all three to reveal what ties them together. Pick Easy, Normal or Hard on the home screen, browse the packs, and check Leaderboards to see how you stack up.", next:"Go to the home screen", end:true }
   };
   let tut = null;   // { shown:{}, queue:[], cur:null, corrects:0 }
   function tutActive(){ return !!(tut && state && state.quote && state.quote.tutorial); }
@@ -5833,7 +5832,7 @@ if(typeof module !== "undefined" && module.exports){
     tut = { shown:{}, queue:[], cur:null, corrects:0 };
     initGame(777002, { quoteIdx: TUTORIAL_IDX, tutorial: true });
     window.scrollTo(0,0);
-    setTimeout(()=>{ tutQueue("s1"); tutQueue("s2"); tutQueue("s3"); }, 650);
+    setTimeout(()=>{ tutQueue("s1"); tutQueue("s3"); }, 650);
   }
   function endTutorial(how){
     try{ if(window.PBSTelemetry) PBSTelemetry.game("verbatim:tutorial", { action: how || "skip", step: tut && tut.cur }); }catch(e){}
@@ -5844,6 +5843,16 @@ if(typeof module !== "undefined" && module.exports){
     if(!tutActive() || tut.shown[id] || tut.queue.includes(id)) return;
     tut.queue.push(id);
     if(!tut.cur) tutNext();
+  }
+  // v0.7r: a tip triggered by play replaces whatever bubble is up right away, so players
+  // never have to tap Next to see it. Extra tips from the same moment wait behind it.
+  function tutShow(ids){
+    if(!tutActive()) return false;
+    ids = ids.filter(id=> !tut.shown[id] && id !== tut.cur);
+    if(!ids.length) return false;
+    tut.queue = ids.concat(tut.queue.filter(x=> !ids.includes(x)));
+    tutNext();
+    return true;
   }
   function tutNext(){
     if(!tut) return;
@@ -5881,30 +5890,32 @@ if(typeof module !== "undefined" && module.exports){
   // game hooks
   function tutOnPlace(correct, slotIdx){
     if(!tutActive()) return;
-    if(tut.cur === "s3"){ tut.queue = tut.queue.filter(x=> x !== "s3"); tutNext(); }
+    // they've placed a word, so the "tap a word" step is done whether or not it was up yet
+    tut.queue = tut.queue.filter(x=> x !== "s3");
+    const add = [];
     if(correct){
       tut.corrects++;
       if(!tut.shown.s4) tut.lastSlot = slotIdx;
-      tutQueue("s4");
-      if(tut.corrects >= 3) tutQueue("s5");
-      if(tut.corrects >= 2) tutQueue("s8");
-    } else tutQueue("s5");
-    setTimeout(()=>{ if(tutActive() && state.phase === "assemble" && firstEmptySlot() === state.secretIndex) tutQueue("s7"); }, 350);
+      add.push("s4");
+      if(tut.corrects >= 3) add.push("s5");
+      if(tut.corrects >= 2) add.push("s8");
+    } else add.push("s5");
+    if(!tutShow(add) && tut.cur === "s3") tutNext();
+    setTimeout(()=>{ if(tutActive() && state.phase === "assemble" && firstEmptySlot() === state.secretIndex) tutShow(["s7"]); }, 350);
   }
-  function tutOnCheckpoint(){ if(tutActive()) tutQueue("s6"); }
+  function tutOnCheckpoint(){ if(tutActive()) tutShow(["s6"]); }
   function tutOnPhase(ph){
     if(!tutActive()) return;
-    tut.queue = []; tut.cur = null; tutClear();   // a new phase replaces whatever bubble was up
-    if(ph === "scramble") tutQueue("s9");
-    if(ph === "wordle") tutQueue("s10");
-    if(ph === "done"){ tutQueue("s11"); tutQueue("s12"); }
+    tut.queue = [];   // a new phase replaces whatever bubble was up
+    const ids = ph === "scramble" ? ["s9"] : ph === "wordle" ? ["s10"] : ph === "done" ? ["s11","s12"] : [];
+    if(!tutShow(ids)){ tut.cur = null; tutClear(); $("coach").hidden = true; }
   }
   $("coachNext").addEventListener("click", ()=>{
     if(!tut) return;
     if(TUT[tut.cur] && TUT[tut.cur].end){
       endTutorial("finish");
       try{ $("afterglow").classList.remove("show"); }catch(e){}
-      playDate(todayDate());
+      showHome();   // v0.7r: back to the home screen after the tour
       return;
     }
     tutNext();
