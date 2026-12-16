@@ -310,6 +310,7 @@
   details.how .body{font-size:.85rem;line-height:1.55;color:var(--navy);background:#fff;border:1px solid var(--paper-edge);border-radius:6px;padding:14px 16px;margin-top:8px}
   details.how .body p{margin:0 0 8px}
   details.how .body p:last-child{margin:0}
+  details.how .how-tut{margin:0 0 12px; text-align:center}
 
   footer{
     text-align:center;font-size:.68rem;color:var(--ink-soft);padding:18px 16px 30px;line-height:1.5;
@@ -989,6 +990,21 @@
   .coach-next{ min-height:38px; padding:0 18px; background:#fff; color:var(--navy, #0a145a); border-color:#fff; }
   .coach-next[hidden]{ display:none !important; }
   .tut-hl{ outline:3px solid var(--yellow, #FFCF00); outline-offset:4px; border-radius:10px; position:relative; z-index:2; }
+  /* v0.7s: docked tips. They sit in a fixed spot beside the puzzle and never scroll the page. */
+  .coach.docked{ margin:0; right:auto; max-width:none; }
+  .coach.docked::after{ display:none; }
+  .coach.docked.side-r::after, .coach.docked.side-l::after{ display:block; top:var(--ay, 50%); left:auto; transform:translateY(-50%) rotate(45deg); }
+  .coach.docked.side-r::after{ left:-6px; }
+  .coach.docked.side-l::after{ right:-6px; left:auto; }
+  .coach.docked.col::after{ display:none; }
+  .coach.tight{ padding:10px 11px 8px; }
+  .coach.tight .coach-txt{ font-size:.8rem; }
+  .coach.tight .coach-next{ min-height:32px; padding:0 12px; }
+  .coach.sheet{ left:0 !important; right:0 !important; top:auto !important; bottom:0; max-width:none; margin:0; border-radius:16px 16px 0 0; padding:14px 18px calc(10px + env(safe-area-inset-bottom)); transform:none !important; }
+  .coach.sheet::after{ display:none; }
+  .coach .coach-step{ display:block; font-family:var(--ui); font-size:.68rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:rgba(255,255,255,.62); margin:0 0 6px; }
+  body.tut-col main{ margin-left:max(24px, calc(50% - 320px - 200px)); margin-right:auto; }
+  body.tut-col details.how, body.tut-col .rule, body.tut-col .prompt, body.tut-col .menu-btn-wrap, body.tut-col footer{ margin-left:max(24px, calc(50% - 320px - 200px)); margin-right:auto; max-width:640px; }
   .lb-open{ display:block; margin:18px auto 0; min-width:200px; }
   .lbv-intro{ font-family:var(--ui); font-size:.85rem; color:var(--ink-soft); margin:4px 2px 14px; line-height:1.45; }
   .lbv-day{ background:#fff; border:1.5px solid var(--paper-edge); border-radius:14px; margin:0 0 12px; overflow:hidden; }
@@ -1140,13 +1156,6 @@
     </div>
     <div class="set-row">
       <div class="set-info">
-        <span class="set-name">Tutorial</span>
-        <span class="set-sub">Replay the one-minute walkthrough.</span>
-      </div>
-      <button class="btn btn-ghost" id="tutSettingsBtn" type="button" style="flex:none;">Start tutorial</button>
-    </div>
-    <div class="set-row">
-      <div class="set-info">
         <span class="set-name">Leaderboards</span>
         <span class="set-sub">Show anonymous score boards after each puzzle and on the home screen. Turning this off also stops posting your new scores.</span>
       </div>
@@ -1178,11 +1187,11 @@
       <button class="btn btn-primary" id="tutYes" type="button">Yes</button>
       <button class="btn btn-ghost" id="tutNo" type="button">Skip it, I&rsquo;ll jump in</button>
     </div>
-    <p class="tut-small">You can find the tutorial anytime in Settings.</p>
+    <p class="tut-small">You can find the tutorial anytime under How to play.</p>
   </div>
 </div>
 <div class="coach" id="coach" role="dialog" aria-live="polite" hidden>
-  <p class="coach-txt" id="coachTxt"></p>
+  <span class="coach-step" id="coachStep" hidden></span><p class="coach-txt" id="coachTxt"></p>
   <div class="coach-foot">
     <button class="coach-skip" id="coachSkip" type="button">Skip tutorial</button>
     <button class="btn btn-primary coach-next" id="coachNext" type="button">Next</button>
@@ -1365,6 +1374,7 @@
 <details class="how">
   <summary>How to play</summary>
   <div class="body">
+    <p class="how-tut"><button class="btn btn-ghost" id="tutHowBtn" type="button">Take the one-minute tutorial</button></p>
     <p>Each day brings three linked puzzles, from a quick warm-up to a longer finale. Solve all three to reveal what ties them together.</p>
     <p>You're shown who said each line (or what a fact is about). A word or two is already in place. Tap words from the bank to drop them into the blanks, in the order you think the line goes.</p>
     <p>Puzzles two and three hide a <b>mystery word</b> to uncover at the end; the finale adds a clue. Longer mystery words start with a letter or more filled in.</p>
@@ -3135,12 +3145,12 @@ const SECRET_BBC_IDX = QUOTES.length;
 QUOTES.push({id:"sbbc1", label:"David Attenborough", text:"I would come back as a sloth. Hanging from a tree, chewing leaves sounds great.",
   author:"David Attenborough", src:"Asked what he would be reincarnated as \u00B7 Time magazine (2011)", mystery:"sloth", anchorsAt:[2,4,7,9,11], noScramble:true, givenPrefix:"S", maxMistakes:20, noCheckpoints:true});   // v0.6x: text starts where his answer starts (Time, Dec 12, 2011); the "If I were to be reincarnated" lead-in was the interviewer's question   // v0.6w: fewer footholds, no checkpoints   // v0.6t: the S in SLOTH is given   // v0.6s: no scrambled word (LEAVES is a plain tile)
 
-/* ---- v0.7h: tutorial puzzle (the Oct 1 Fred Rogers line). A practice round: lots of
-   mistakes, never posts to leaderboards. "loved" is scrambled so the tour can show that step. */
+/* ---- v0.7h: tutorial puzzle (the Oct 1 Fred Rogers line). A practice round: 20
+   mistakes (v0.7s), never posts to leaderboards. "loved" is scrambled so the tour can show that step. */
 const TUTORIAL_IDX = QUOTES.length;
 QUOTES.push({id:"tut01", label:"Fred Rogers", text:"All of us have special ones who have loved us into being.",
   author:"Fred Rogers", src:"Daytime Emmy Lifetime Achievement speech (1997)", mystery:"special", givenPrefix:"SP",
-  maxMistakes:99, scrambleWord:"loved", anchorsAt:[0,6], tutorial:true});
+  maxMistakes:20, scrambleWord:"loved", anchorsAt:[0,6], tutorial:true});
 
 /* ---- Curated PBS.org links, keyed by the person quoted ----
    Every URL here is a real, verified PBS.org page (series hub, special, or
@@ -3244,7 +3254,7 @@ if(typeof module !== "undefined" && module.exports){
     url: "https://jpasgxttyiaorhksybez.supabase.co",
     key: "sb_publishable_XEBCZFTnhakXn5G14MO9cg_tiwLrTpB", // publishable; RLS = insert+read only
     gameId: "verbatim",
-    gameVersion: "0.7r",
+    gameVersion: "0.7s",
     logVersion: 1,
     flushMs: 4000,          // standing flush cadence
     maxBatch: 40,           // events per POST (keepalive-safe size)
@@ -3478,7 +3488,7 @@ if(typeof module !== "undefined" && module.exports){
   // everything that fades away on the final solve
   const chromeEls = [promptEl, ruleBelowEl, bankLabelEl, bankEl, controlsEl, wordleEl, scrambleEl];
   const PROMPT_DEFAULT = "Place the words to set the quotation";
-  const VERSION = "0.7r";
+  const VERSION = "0.7s";
   const MODE_KEY = "verbatim_mode";
   let mode = "normal";   // "easy" | "normal" | "hard" — Normal is the default
   try{
@@ -4213,8 +4223,9 @@ if(typeof module !== "undefined" && module.exports){
     undoBtn.classList.remove("show");
     chromeEls.forEach(el=> el.classList.add("is-hidden"));
     setMode(mode);   // reflect the current difficulty on the retry toggle
-    const noRetry = state.mode === "hard";
+    const noRetry = state.mode === "hard" && !state.quote.tutorial;   // v0.7s: the tutorial always allows retries
     $("retryBtn").hidden = noRetry;
+    try{ tutOnPhase("over"); }catch(e){}   // clear the tip so it doesn't cover Try again
     document.querySelector("#gameover .go-mode").hidden = noRetry;
     $("goLb").innerHTML = "";
     lineEl.classList.remove("loss-reveal");
@@ -5802,14 +5813,13 @@ if(typeof module !== "undefined" && module.exports){
      player does the thing. Script approved by Adam (Nov 26, 2026). */
   const TUT_SEEN_KEY = "verbatim_tutorial_seen";
   const TUT = {
-    s1:  { at:"#line",      txt:"Every Verbatim puzzle is a real quote or fact with some words missing. Put them back in order to solve the puzzle." },
+    s1:  { at:"#line",      txt:"Every Verbatim puzzle is based on a real quote or fact that you need to unscramble. Put the words back in order to solve the puzzle." },
     s3:  { at:"#bank",      txt:"Tap a word to drop it into the next open blank, or drag it to any blank. Give it a try.", action:true },
     s4:  { at:()=> lineEl.children[tut.lastSlot], txt:"Right spot! Correct words lock in and play a note. Keep going." },
     s5:  { at:"#turnsWrap", txt:"A word in the wrong spot bounces back and uses one mistake." },
     s6:  { at:"#cpPips",    txt:"Checkpoint! On longer quotes, if you run out of mistakes on Normal and Easy you can pick up from here." },
     s7:  { at:"#bank .chip.secret", txt:"See the tile with hidden letters? That's the mystery word. Place it like any other word. You'll solve it at the end." },
-    s8:  { at:"#hintBtn",   txt:"Stuck? \u201CUse a hint\u201D places the next word for you. Unused hints carry over to the next puzzle in the day's trio. The \u21A9 button takes back your last word." },
-    s9:  { at:"#scramble",  txt:"On harder puzzles, one word you placed comes back scrambled. Tap two letters to swap them, or drag one onto another. An incorrect swap costs you a mistake." },
+    s9:  { at:"#scramble",  txt:"On harder puzzles, one word you placed comes back scrambled. Tap two letters to swap them, or drag one onto another." },
     s10: { at:"#wordle",    txt:"Now guess the mystery word. The first letters are already filled in. Solid blue means right letter, right spot. A blue outline means it's in the word but somewhere else. Gray means it's not in the word. Each wrong guess uses a mistake." },
     s11: { at:"#scoreLine", txt:"You got the quote right! Your score comes from speed, accuracy and difficulty. Optional: you can always rate the quote to tell us what you think of today's puzzle." },
     s12: { at:null,         txt:"That's it. Each day brings three linked puzzles, from a quick warm-up to a longer finale. Finish all three to reveal what ties them together. Pick Easy, Normal or Hard on the home screen, browse the packs, and check Leaderboards to see how you stack up.", next:"Go to the home screen", end:true }
@@ -5837,6 +5847,7 @@ if(typeof module !== "undefined" && module.exports){
   function endTutorial(how){
     try{ if(window.PBSTelemetry) PBSTelemetry.game("verbatim:tutorial", { action: how || "skip", step: tut && tut.cur }); }catch(e){}
     tutClear(); tut = null; $("coach").hidden = true;
+    document.body.classList.remove("tut-col"); document.body.style.paddingBottom = "";
   }
   function tutClear(){ document.querySelectorAll(".tut-hl").forEach(el=> el.classList.remove("tut-hl")); }
   function tutQueue(id){
@@ -5869,15 +5880,77 @@ if(typeof module !== "undefined" && module.exports){
     // wait for the board to re-render before pointing at it
     setTimeout(()=>{ tutPlace(); c.style.visibility = ""; }, 90);
   }
+  // v0.7s layout switch for tutorial tips: "float" (old bubble), "beside" (next to the name,
+  // inside the card), "gutter" (page margin beside the card), "column" (puzzle shifts left,
+  // tips get their own column). Phones and narrow windows always use a bottom sheet.
+  let TUT_LAYOUT = "gutter";
+  try{ const q = new URLSearchParams(location.search).get("tutlayout"); if(q) TUT_LAYOUT = q; }catch(e){}
+  function tutDock(el){
+    const c = $("coach"), card = $("board").getBoundingClientRect(), attr = $("attribution").getBoundingClientRect();
+    const W = window.innerWidth, sx = window.scrollX, sy = window.scrollY;
+    c.classList.add("docked"); c.classList.remove("sheet","side-l","side-r","col","tight");
+    c.style.transform = ""; c.style.bottom = ""; c.style.right = "";
+    document.body.classList.toggle("tut-col", TUT_LAYOUT === "column" && W >= 1100);
+    const step = $("coachStep");
+    const order = Object.keys(TUT), n = order.indexOf(tut.cur) + 1;
+    if(step){ step.hidden = TUT_LAYOUT !== "column"; step.textContent = "Tip " + n + " of " + order.length; }
+    const sheet = ()=>{
+      c.classList.remove("docked"); c.classList.add("sheet");
+      c.style.position = "fixed"; c.style.width = ""; c.style.left = ""; c.style.top = "";
+      document.body.style.paddingBottom = (c.offsetHeight + 12) + "px";
+    };
+    document.body.style.paddingBottom = "";
+    const midY = attr.top + attr.height / 2;
+    if(TUT_LAYOUT === "column"){
+      if(W < 1100) return sheet();
+      const card2 = $("board").getBoundingClientRect();
+      const w = Math.min(340, W - card2.right - 64);
+      c.classList.add("col"); c.style.position = "fixed";
+      c.style.width = w + "px"; c.style.left = (card2.right + 40) + "px"; c.style.top = Math.max(70, card2.top) + "px";
+      return;
+    }
+    // which side? put the tip on the side away from the thing it points at
+    const tx = el ? (el.getBoundingClientRect().left + el.getBoundingClientRect().width / 2) : card.left;
+    const right = tx <= card.left + card.width / 2 || !el;
+    if(TUT_LAYOUT === "gutter"){
+      const room = right ? W - card.right : card.left;
+      if(room < 260) return sheet();
+      const w = Math.min(320, room - 48);
+      c.style.position = "absolute"; c.style.width = w + "px";
+      c.style.left = (sx + (right ? card.right + 24 : card.left - 24 - w)) + "px";
+      const ch = c.offsetHeight;
+      c.style.top = (sy + Math.max(card.top, midY - ch / 2)) + "px";
+      c.classList.add(right ? "side-r" : "side-l");
+      c.style.setProperty("--ay", Math.max(16, Math.min(ch - 16, midY - Math.max(card.top, midY - ch / 2))) + "px");
+      return;
+    }
+    if(TUT_LAYOUT === "beside"){
+      const txt = id=>{ const r = document.createRange(); r.selectNodeContents($(id)); return r.getBoundingClientRect(); };
+      const by = txt("attrBy"), src = txt("attrSrc");
+      const textL = Math.min(by.left, src.left || by.left), textR = Math.max(by.right, src.right || by.right);
+      const room = right ? card.right - 20 - (textR + 20) : (textL - 20) - (card.left + 20);
+      if(room < 150) return sheet();
+      const w = Math.min(300, room);
+      c.classList.add("tight");
+      c.style.position = "absolute"; c.style.width = w + "px";
+      c.style.left = (sx + (right ? textR + 20 : textL - 20 - w)) + "px";
+      const ch = c.offsetHeight;
+      c.style.top = (sy + midY - ch / 2) + "px";
+      c.classList.add(right ? "side-r" : "side-l"); c.style.setProperty("--ay", (ch / 2) + "px");
+      return;
+    }
+  }
   function tutPlace(){
     if(!tut || !tut.cur) return;
     const st = TUT[tut.cur], c = $("coach");
     const el = !st.at ? null : typeof st.at === "function" ? st.at() : document.querySelector(st.at);
     c.classList.remove("above", "below", "center");
+    if((!el || el.offsetParent === null) && TUT_LAYOUT !== "float"){ tutDock(null); return; }
     if(!el || el.offsetParent === null){
       c.classList.add("center"); c.style.top = "50%"; c.style.transform = "translateY(-50%)"; return;
     }
     el.classList.add("tut-hl");
+    if(TUT_LAYOUT !== "float"){ tutDock(el); return; }
     const r0 = el.getBoundingClientRect();
     if(r0.top < 70 || r0.bottom > window.innerHeight - 160) el.scrollIntoView({ block:"center" });
     const r = el.getBoundingClientRect(), ch = c.offsetHeight || 140, vh = window.innerHeight;
@@ -5898,7 +5971,6 @@ if(typeof module !== "undefined" && module.exports){
       if(!tut.shown.s4) tut.lastSlot = slotIdx;
       add.push("s4");
       if(tut.corrects >= 3) add.push("s5");
-      if(tut.corrects >= 2) add.push("s8");
     } else add.push("s5");
     if(!tutShow(add) && tut.cur === "s3") tutNext();
     setTimeout(()=>{ if(tutActive() && state.phase === "assemble" && firstEmptySlot() === state.secretIndex) tutShow(["s7"]); }, 350);
@@ -5928,10 +6000,11 @@ if(typeof module !== "undefined" && module.exports){
     try{ if(window.PBSTelemetry) PBSTelemetry.game("verbatim:tutorial", { action: "decline" }); }catch(e){}
     const go = tutPending; tutPending = null; if(go) go();
   });
-  $("tutSettingsBtn").addEventListener("click", startTutorial);
+  $("tutHowBtn").addEventListener("click", ()=>{ try{ document.querySelector("details.how").open = false; }catch(e){} startTutorial(); });
   // offer the tour on a player's very first Play tap
   let tutPending = null;
   function offerTutorialThen(go){
+    go(); return;   // v0.7s: no tour offer on first play; it lives under "How to play"
     if(!isFirstPlay()){ go(); return; }
     tutPending = go; $("tutOffer").hidden = false;
     try{ $("tutYes").focus(); }catch(e){}
