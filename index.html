@@ -3254,7 +3254,7 @@ if(typeof module !== "undefined" && module.exports){
     url: "https://jpasgxttyiaorhksybez.supabase.co",
     key: "sb_publishable_XEBCZFTnhakXn5G14MO9cg_tiwLrTpB", // publishable; RLS = insert+read only
     gameId: "verbatim",
-    gameVersion: "0.7s",
+    gameVersion: "0.7t",
     logVersion: 1,
     flushMs: 4000,          // standing flush cadence
     maxBatch: 40,           // events per POST (keepalive-safe size)
@@ -3488,7 +3488,7 @@ if(typeof module !== "undefined" && module.exports){
   // everything that fades away on the final solve
   const chromeEls = [promptEl, ruleBelowEl, bankLabelEl, bankEl, controlsEl, wordleEl, scrambleEl];
   const PROMPT_DEFAULT = "Place the words to set the quotation";
-  const VERSION = "0.7s";
+  const VERSION = "0.7t";
   const MODE_KEY = "verbatim_mode";
   let mode = "normal";   // "easy" | "normal" | "hard" — Normal is the default
   try{
@@ -3558,7 +3558,10 @@ if(typeof module !== "undefined" && module.exports){
     return b[occ % b.length];                            // wraps to reuse puzzles if we run out
   }
   function dateSeed(d){ return 20000 + daysBetween(ARCHIVE_START, d); }
-  function isLockedDate(d){ return daysBetween(d, todayDate()) > 6; }   // beyond the free week → Passport
+  // v0.7t: the Passport pitch was only for demos. Archive days are all free now, except the
+  // Oct 1, 2026 Fred Rogers puzzle, which keeps the pitch in case it's needed for a demo.
+  const PASSPORT_DEMO_DAY = new Date(2026, 9, 1);
+  function isLockedDate(d){ return d0(d).getTime() === PASSPORT_DEMO_DAY.getTime() && daysBetween(d, todayDate()) > 6; }
   function passportOk(){ return false; }   // demo mode: the Passport pitch always appears for archive puzzles
   /* -------- completion tracking (replay always allowed) -------- */
   function doneMap(){ try{ return JSON.parse(localStorage.getItem("verbatim_done") || "{}"); }catch(e){ return {}; } }
