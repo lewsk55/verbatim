@@ -3254,7 +3254,7 @@ if(typeof module !== "undefined" && module.exports){
     url: "https://jpasgxttyiaorhksybez.supabase.co",
     key: "sb_publishable_XEBCZFTnhakXn5G14MO9cg_tiwLrTpB", // publishable; RLS = insert+read only
     gameId: "verbatim",
-    gameVersion: "0.7t",
+    gameVersion: "0.7u",
     logVersion: 1,
     flushMs: 4000,          // standing flush cadence
     maxBatch: 40,           // events per POST (keepalive-safe size)
@@ -3488,7 +3488,7 @@ if(typeof module !== "undefined" && module.exports){
   // everything that fades away on the final solve
   const chromeEls = [promptEl, ruleBelowEl, bankLabelEl, bankEl, controlsEl, wordleEl, scrambleEl];
   const PROMPT_DEFAULT = "Place the words to set the quotation";
-  const VERSION = "0.7t";
+  const VERSION = "0.7u";
   const MODE_KEY = "verbatim_mode";
   let mode = "normal";   // "easy" | "normal" | "hard" — Normal is the default
   try{
@@ -5832,6 +5832,8 @@ if(typeof module !== "undefined" && module.exports){
   function tutSeen(){ try{ return localStorage.getItem(TUT_SEEN_KEY) === "1"; }catch(e){ return true; } }
   function tutMarkSeen(){ try{ localStorage.setItem(TUT_SEEN_KEY, "1"); }catch(e){} }
   function isFirstPlay(){
+    return false;   // v0.7u: the tour is no longer offered on first play (see "How to play"); keeping
+                    // this true sent new players into an endless offer loop and Play did nothing
     if(tutSeen()) return false;
     try{ if(Object.keys(doneMap()).length || localStorage.getItem("verbatim_progress")) return false; }catch(e){}
     return true;
