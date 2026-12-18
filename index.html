@@ -3254,7 +3254,7 @@ if(typeof module !== "undefined" && module.exports){
     url: "https://jpasgxttyiaorhksybez.supabase.co",
     key: "sb_publishable_XEBCZFTnhakXn5G14MO9cg_tiwLrTpB", // publishable; RLS = insert+read only
     gameId: "verbatim",
-    gameVersion: "0.7u",
+    gameVersion: "0.7v",
     logVersion: 1,
     flushMs: 4000,          // standing flush cadence
     maxBatch: 40,           // events per POST (keepalive-safe size)
@@ -3488,7 +3488,7 @@ if(typeof module !== "undefined" && module.exports){
   // everything that fades away on the final solve
   const chromeEls = [promptEl, ruleBelowEl, bankLabelEl, bankEl, controlsEl, wordleEl, scrambleEl];
   const PROMPT_DEFAULT = "Place the words to set the quotation";
-  const VERSION = "0.7u";
+  const VERSION = "0.7v";
   const MODE_KEY = "verbatim_mode";
   let mode = "normal";   // "easy" | "normal" | "hard" — Normal is the default
   try{
@@ -4250,7 +4250,10 @@ if(typeof module !== "undefined" && module.exports){
       const T = state.cpTargets || [], sub = $("goSub");
       const hasCp = cpCarry.seed === state.seed && cpCarry.n > 0;
       $("retryBtn").textContent = hasCp ? "Resume from Checkpoint" : "Try again";
-      if(hasCp){
+      if(hasCp && cpCarry.stage != null){
+        sub.innerHTML = "You made it to <b>" + (cpCarry.stageName === "wordle" ? "the mystery word" : "the unscramble") + "</b>. Pick up right there with every word in place and a fresh set of mistakes.";
+        sub.hidden = false;
+      } else if(hasCp){
         sub.innerHTML = (cpCarry.n === T.length
           ? "You made it to <b>the final word</b>. Pick up right there with " + cpCarry.slots.length + " words already in place"
           : "You reached <b>checkpoint " + cpCarry.n + (T.length > 1 ? " of " + T.length : "") + "</b>. Pick up right there with " + cpCarry.slots.length + " words already in place")
@@ -5020,6 +5023,12 @@ if(typeof module !== "undefined" && module.exports){
     state.stepIdx++;
     const step = state.steps[state.stepIdx];
     if(!step){ finishSolve(); return; }
+    // v0.7v: reaching the unscramble or the mystery word is a checkpoint of its own, so a retry
+    // picks up at this stage with every word in place instead of back at the final word
+    try{ if(!state.quote.noCheckpoints){
+      const all = state.slots.map((s,i)=> s.fixed ? -1 : i).filter(i=> i >= 0);
+      cpCarry = { seed: state.seed, n: (state.cpTargets || []).length || 1, slots: all, stage: state.stepIdx, stageName: step };
+    } }catch(e){}
     if(step === "wordle") enterWordle();
     else enterScramble(state.hard.word);
   }
@@ -6572,8 +6581,24 @@ if(typeof module !== "undefined" && module.exports){
     if(!lastInit) return;
     try{ if(window.PBSTelemetry) PBSTelemetry.game("verbatim:retry", { attempts_done: attemptCarry.tries || 1,
       from_checkpoint: (cpCarry.seed === lastInit.seed && cpCarry.n) ? cpCarry.n : 0 }); }catch(e){}
+    const stg = (cpCarry.seed === lastInit.seed && cpCarry.stage != null) ? { stage: cpCarry.stage, name: cpCarry.stageName } : null;
     initGame(lastInit.seed, lastInit.opts);
+    if(stg) resumeAtStage(stg);
   });
+  // v0.7v: put a retried puzzle straight back into the stage where it was lost
+  function resumeAtStage(stg){
+    if(!state || state.phase !== "assemble" || !assembleComplete()) return;
+    for(let k = 0; k < stg.stage; k++){            // earlier stages count as done
+      if(state.steps[k] === "word" && state.hard && state.hard.word){
+        const sc = state.hard.word, used = new Set();
+        sc.order = sc.target.split("").map(ch=>{ const t = sc.tiles.find(x=> x.ch === ch && !used.has(x.id)); used.add(t.id); return t.id; });
+        sc.solved = true;
+      }
+    }
+    state.stepIdx = stg.stage - 1;
+    nextStep();
+    setTimeout(()=> toast(stg.name === "wordle" ? "Resumed at the mystery word" : "Resumed at the unscramble"), 260);
+  }
   $("goHomeBtn").addEventListener("click", ()=>{
     try{ if(window.PBSTelemetry && PBSTelemetry.runOpen()){
       PBSTelemetry.track("game_quit", { quit_type:"explicit", trigger:"after_fail",
